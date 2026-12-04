@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-preact';
 
 import { TimezonePicker } from '#src/TimezonePicker';
+import { settle } from '#test/helpers';
 
 const zones = [
   'Africa/Abidjan',
@@ -11,34 +12,44 @@ const zones = [
   'UTC',
 ];
 
-// Let Preact's passive effects run before asserting.
-const settle = () =>
-  new Promise<void>((resolve) => {
-    requestAnimationFrame(() => setTimeout(resolve, 0));
-  });
+let onchange: ReturnType<typeof vi.fn<(zone: string) => void>>;
+
+beforeEach(() => {
+  onchange = vi.fn<(zone: string) => void>();
+});
 
 const hasListbox = () => document.querySelector('[role="listbox"]') !== null;
 const hasText = (text: string) => document.body.textContent.includes(text);
 
-const renderPicker = (
+const renderPicker = async (
   id: string,
-  onchange: (zone: string) => void,
-  value = 'UTC',
-  zones_ = zones,
+  options: { value?: string; zones?: readonly string[] } = {},
 ) =>
-  render(
-    <TimezonePicker id={id} onchange={onchange} value={value} zones={zones_} />,
+  await render(
+    <TimezonePicker
+      id={id}
+      onchange={onchange}
+      value={options.value ?? 'UTC'}
+      zones={options.zones ?? zones}
+    />,
   );
 
+const pressKey = async (element: Element, key: string) => {
+  element.dispatchEvent(
+    new KeyboardEvent('keydown', { bubbles: true, key }),
+  );
+  await settle();
+};
+
+const typeQuery = async (input: Element, value: string) => {
+  if (input instanceof HTMLInputElement) input.value = value;
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  await settle();
+};
+
 describe('<TimezonePicker />', () => {
-  let onchange: ReturnType<typeof vi.fn<(zone: string) => void>>;
-
-  beforeEach(() => {
-    onchange = vi.fn<(zone: string) => void>();
-  });
-
   test('opens the popup on trigger click and focuses the search input', async () => {
-    const screen = renderPicker('tz', onchange);
+    const screen = await renderPicker('tz');
 
     await screen.getByRole('button').click();
     await settle();
@@ -46,29 +57,26 @@ describe('<TimezonePicker />', () => {
     const input = screen.getByRole('combobox');
     expect(input.element()).toHaveFocus();
     expect(hasListbox()).toBe(true);
-    screen.unmount();
+    await screen.unmount();
   });
 
   test('closes on Escape and restores focus to the trigger', async () => {
-    const screen = renderPicker('tz', onchange);
+    const screen = await renderPicker('tz');
 
     const trigger = screen.getByRole('button').element();
     await screen.getByRole('button').click();
     await settle();
 
     const input = screen.getByRole('combobox').element();
-    input.dispatchEvent(
-      new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' }),
-    );
-    await settle();
+    await pressKey(input, 'Escape');
 
     expect(hasListbox()).toBe(false);
     expect(document.activeElement).toBe(trigger);
-    screen.unmount();
+    await screen.unmount();
   });
 
   test('closes on outside pointerdown without stealing focus', async () => {
-    const screen = renderPicker('tz', onchange);
+    const screen = await renderPicker('tz');
 
     await screen.getByRole('button').click();
     await settle();
@@ -85,108 +93,87 @@ describe('<TimezonePicker />', () => {
     expect(document.activeElement).toBe(outside);
 
     outside.remove();
-    screen.unmount();
+    await screen.unmount();
   });
 
   test('closes on Tab', async () => {
-    const screen = renderPicker('tz', onchange);
+    const screen = await renderPicker('tz');
 
     await screen.getByRole('button').click();
     await settle();
 
     const input = screen.getByRole('combobox').element();
-    input.dispatchEvent(
-      new KeyboardEvent('keydown', { bubbles: true, key: 'Tab' }),
-    );
-    await settle();
+    await pressKey(input, 'Tab');
 
     expect(hasListbox()).toBe(false);
-    screen.unmount();
+    await screen.unmount();
   });
 
   test('ArrowDown and ArrowUp move the highlight and clamp within bounds', async () => {
-    const screen = renderPicker('tz', onchange);
+    const screen = await renderPicker('tz');
 
     await screen.getByRole('button').click();
     await settle();
 
     const input = screen.getByRole('combobox').element();
 
-    input.dispatchEvent(
-      new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowDown' }),
-    );
-    await settle();
+    await pressKey(input, 'ArrowDown');
     expect(input.getAttribute('aria-activedescendant')).toBe(
       'tz-listbox-option-4',
     );
 
-    for (let i = 0; i < 4; i++) {
-      input.dispatchEvent(
-        new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowUp' }),
-      );
-      await settle();
-    }
+    for (let i = 0; i < 4; i++)
+      await pressKey(input, 'ArrowUp');
+
     expect(input.getAttribute('aria-activedescendant')).toBe(
       'tz-listbox-option-0',
     );
 
-    input.dispatchEvent(
-      new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowUp' }),
-    );
-    await settle();
+    await pressKey(input, 'ArrowUp');
     expect(input.getAttribute('aria-activedescendant')).toBe(
       'tz-listbox-option-0',
     );
-    screen.unmount();
+    await screen.unmount();
   });
 
   test('Home and End move the active index to the first and last options', async () => {
-    const screen = renderPicker('tz-home-end', onchange);
+    const screen = await renderPicker('tz-home-end');
 
     await screen.getByRole('button').click();
     await settle();
 
     const input = screen.getByRole('combobox').element();
 
-    input.dispatchEvent(
-      new KeyboardEvent('keydown', { bubbles: true, key: 'Home' }),
-    );
-    await settle();
+    await pressKey(input, 'Home');
     expect(input.getAttribute('aria-activedescendant')).toBe(
       'tz-home-end-listbox-option-0',
     );
 
-    input.dispatchEvent(
-      new KeyboardEvent('keydown', { bubbles: true, key: 'End' }),
-    );
-    await settle();
+    await pressKey(input, 'End');
     expect(input.getAttribute('aria-activedescendant')).toBe(
       'tz-home-end-listbox-option-4',
     );
-    screen.unmount();
+    await screen.unmount();
   });
 
   test('Enter selects the highlighted option and restores focus', async () => {
-    const screen = renderPicker('tz', onchange);
+    const screen = await renderPicker('tz');
 
     const trigger = screen.getByRole('button').element();
     await screen.getByRole('button').click();
     await settle();
 
     const input = screen.getByRole('combobox').element();
-    input.dispatchEvent(
-      new KeyboardEvent('keydown', { bubbles: true, key: 'Enter' }),
-    );
-    await settle();
+    await pressKey(input, 'Enter');
 
     expect(onchange).toHaveBeenCalledWith('UTC');
     expect(hasListbox()).toBe(false);
     expect(document.activeElement).toBe(trigger);
-    screen.unmount();
+    await screen.unmount();
   });
 
   test('Enter during IME composition does not commit', async () => {
-    const screen = renderPicker('tz-ime', onchange);
+    const screen = await renderPicker('tz-ime');
 
     await screen.getByRole('button').click();
     await settle();
@@ -203,11 +190,11 @@ describe('<TimezonePicker />', () => {
 
     expect(onchange).not.toHaveBeenCalled();
     expect(hasListbox()).toBe(true);
-    screen.unmount();
+    await screen.unmount();
   });
 
   test('clicking an option selects it', async () => {
-    const screen = renderPicker('tz', onchange);
+    const screen = await renderPicker('tz');
 
     await screen.getByRole('button').click();
     await settle();
@@ -215,46 +202,38 @@ describe('<TimezonePicker />', () => {
     await screen.getByText('Tokyo').click();
 
     expect(onchange).toHaveBeenCalledWith('Asia/Tokyo');
-    screen.unmount();
+    await screen.unmount();
   });
 
   test('search filters the available zones', async () => {
-    const screen = renderPicker('tz', onchange);
+    const screen = await renderPicker('tz');
 
     await screen.getByRole('button').click();
     await settle();
 
     const input = screen.getByRole('combobox').element();
-
-    if (input instanceof HTMLInputElement) input.value = 'tok';
-
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-    await settle();
+    await typeQuery(input, 'tok');
 
     expect(hasText('Tokyo')).toBe(true);
     expect(hasText('Berlin')).toBe(false);
-    screen.unmount();
+    await screen.unmount();
   });
 
   test('shows the empty state when nothing matches', async () => {
-    const screen = renderPicker('tz', onchange);
+    const screen = await renderPicker('tz');
 
     await screen.getByRole('button').click();
     await settle();
 
     const input = screen.getByRole('combobox').element();
-
-    if (input instanceof HTMLInputElement) input.value = 'zzzzz';
-
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-    await settle();
+    await typeQuery(input, 'zzzzz');
 
     expect(hasText('No matching timezones')).toBe(true);
-    screen.unmount();
+    await screen.unmount();
   });
 
   test('opens above when there is not enough room below', async () => {
-    const screen = renderPicker('tz', onchange);
+    const screen = await renderPicker('tz');
 
     const trigger = screen.getByRole('button').element();
     const vh = window.innerHeight;
@@ -277,59 +256,47 @@ describe('<TimezonePicker />', () => {
     expect(popup?.className).toContain('inset-be-full');
 
     rectSpy.mockRestore();
-    screen.unmount();
+    await screen.unmount();
   });
 
   test('opens with no options when zones is empty', async () => {
-    const screen = renderPicker('tz', onchange, 'UTC', []);
+    const screen = await renderPicker('tz', { zones: [] });
 
     await screen.getByRole('button').click();
     await settle();
 
     expect(hasText('No matching timezones')).toBe(true);
-    screen.unmount();
+    await screen.unmount();
   });
 });
 
 describe('<TimezonePicker /> additional branches', () => {
-  let onchange: ReturnType<typeof vi.fn<(zone: string) => void>>;
-
-  beforeEach(() => {
-    onchange = vi.fn<(zone: string) => void>();
-  });
-
   test('opens on ArrowDown when the trigger is focused', async () => {
-    const screen = renderPicker('tz2', onchange);
+    const screen = await renderPicker('tz2');
     await settle();
 
     const trigger = screen.getByRole('button').element();
     trigger.focus();
-    trigger.dispatchEvent(
-      new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowDown' }),
-    );
-    await settle();
+    await pressKey(trigger, 'ArrowDown');
 
     expect(document.querySelector('[role="listbox"]')).not.toBeNull();
-    screen.unmount();
+    await screen.unmount();
   });
 
   test('opens on ArrowUp when the trigger is focused', async () => {
-    const screen = renderPicker('tz3', onchange);
+    const screen = await renderPicker('tz3');
     await settle();
 
     const trigger = screen.getByRole('button').element();
     trigger.focus();
-    trigger.dispatchEvent(
-      new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowUp' }),
-    );
-    await settle();
+    await pressKey(trigger, 'ArrowUp');
 
     expect(document.querySelector('[role="listbox"]')).not.toBeNull();
-    screen.unmount();
+    await screen.unmount();
   });
 
   test('toggles closed when the trigger is clicked while open', async () => {
-    const screen = renderPicker('tz4', onchange);
+    const screen = await renderPicker('tz4');
 
     await screen.getByRole('button').click();
     await settle();
@@ -338,56 +305,42 @@ describe('<TimezonePicker /> additional branches', () => {
     await screen.getByRole('button').click();
     await settle();
     expect(document.querySelector('[role="listbox"]')).toBeNull();
-    screen.unmount();
+    await screen.unmount();
   });
 
   test('move does nothing when there are no options', async () => {
-    const screen = renderPicker('tz5', onchange);
+    const screen = await renderPicker('tz5');
 
     await screen.getByRole('button').click();
     await settle();
 
     const input = screen.getByRole('combobox').element();
-
-    if (input instanceof HTMLInputElement) input.value = 'zzzzz';
-
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-    await settle();
+    await typeQuery(input, 'zzzzz');
 
     const before = input.getAttribute('aria-activedescendant');
-    input.dispatchEvent(
-      new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowDown' }),
-    );
-    await settle();
+    await pressKey(input, 'ArrowDown');
 
     expect(input.getAttribute('aria-activedescendant')).toBe(before);
-    screen.unmount();
+    await screen.unmount();
   });
 
   test('Enter does nothing when there are no options', async () => {
-    const screen = renderPicker('tz6', onchange);
+    const screen = await renderPicker('tz6');
 
     await screen.getByRole('button').click();
     await settle();
 
     const input = screen.getByRole('combobox').element();
+    await typeQuery(input, 'zzzzz');
 
-    if (input instanceof HTMLInputElement) input.value = 'zzzzz';
-
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-    await settle();
-
-    input.dispatchEvent(
-      new KeyboardEvent('keydown', { bubbles: true, key: 'Enter' }),
-    );
-    await settle();
+    await pressKey(input, 'Enter');
 
     expect(onchange).not.toHaveBeenCalled();
-    screen.unmount();
+    await screen.unmount();
   });
 
   test('closes the popup on window resize', async () => {
-    const screen = renderPicker('tz7', onchange);
+    const screen = await renderPicker('tz7');
 
     await screen.getByRole('button').click();
     await settle();
@@ -414,26 +367,23 @@ describe('<TimezonePicker /> additional branches', () => {
       value: width,
       writable: true,
     });
-    screen.unmount();
+    await screen.unmount();
   });
 
   test('ignores non-arrow keys on the closed trigger', async () => {
-    const screen = renderPicker('tz10', onchange);
+    const screen = await renderPicker('tz10');
     await settle();
 
     const trigger = screen.getByRole('button').element();
     trigger.focus();
-    trigger.dispatchEvent(
-      new KeyboardEvent('keydown', { bubbles: true, key: 'Tab' }),
-    );
-    await settle();
+    await pressKey(trigger, 'Tab');
 
     expect(document.querySelector('[role="listbox"]')).toBeNull();
-    screen.unmount();
+    await screen.unmount();
   });
 
   test('ignores pointerdown outside while closed', async () => {
-    const screen = renderPicker('tz8', onchange);
+    const screen = await renderPicker('tz8');
     await settle();
 
     const outside = document.createElement('button');
@@ -446,14 +396,13 @@ describe('<TimezonePicker /> additional branches', () => {
     expect(document.querySelector('[role="listbox"]')).toBeNull();
 
     outside.remove();
-    screen.unmount();
+    await screen.unmount();
   });
 });
 
 describe('<TimezonePicker /> document pointerdown', () => {
   test('closes via document pointerdown when focus stays in the input', async () => {
-    const onchange = vi.fn<(zone: string) => void>();
-    const screen = renderPicker('tz9', onchange);
+    const screen = await renderPicker('tz9');
 
     await screen.getByRole('button').click();
     await settle();
@@ -468,39 +417,31 @@ describe('<TimezonePicker /> document pointerdown', () => {
     expect(document.querySelector('[role="listbox"]')).toBeNull();
 
     outside.remove();
-    screen.unmount();
+    await screen.unmount();
   });
 });
 
 describe('<TimezonePicker /> closed-state trigger', () => {
   test('keeps the popup open and query intact when ArrowDown is dispatched on the trigger while open', async () => {
-    const onchange = vi.fn<(zone: string) => void>();
-    const screen = renderPicker('tz-open', onchange);
+    const screen = await renderPicker('tz-open');
 
     await screen.getByRole('button').click();
     await settle();
 
     const input = screen.getByRole('combobox').element();
-
-    if (input instanceof HTMLInputElement) input.value = 'tok';
-
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-    await settle();
+    await typeQuery(input, 'tok');
 
     const trigger = screen.getByRole('button').element();
     const activeBefore = input.getAttribute('aria-activedescendant');
 
     trigger.focus();
-    trigger.dispatchEvent(
-      new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowDown' }),
-    );
-    await settle();
+    await pressKey(trigger, 'ArrowDown');
 
     expect(document.querySelector('[role="listbox"]')).not.toBeNull();
     expect(input instanceof HTMLInputElement ? input.value : '').toBe('tok');
     expect(input.getAttribute('aria-activedescendant')).toBe(activeBefore);
     expect(onchange).not.toHaveBeenCalled();
-    screen.unmount();
+    await screen.unmount();
   });
 });
 
@@ -510,8 +451,7 @@ describe('<TimezonePicker /> scroll reset', () => {
       { length: 40 },
       (_, index) => `Europe/City${index}`,
     );
-    const onchange = vi.fn<(zone: string) => void>();
-    const screen = renderPicker('tz-scroll', onchange, 'UTC', zones);
+    const screen = await renderPicker('tz-scroll', { zones });
 
     await screen.getByRole('button').click();
     await settle();
@@ -527,14 +467,10 @@ describe('<TimezonePicker /> scroll reset', () => {
     expect(listbox.scrollTop).toBeGreaterThan(0);
 
     const input = screen.getByRole('combobox').element();
-
-    if (input instanceof HTMLInputElement) input.value = 'europe';
-
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-    await settle();
+    await typeQuery(input, 'europe');
 
     expect(listbox.scrollTop).toBe(0);
-    screen.unmount();
+    await screen.unmount();
   });
 
   test('does not scroll the page when opening or navigating the list', async () => {
@@ -542,13 +478,10 @@ describe('<TimezonePicker /> scroll reset', () => {
       { length: 40 },
       (_, index) => `Europe/City${index}`,
     );
-    const onchange = vi.fn<(zone: string) => void>();
-    const screen = renderPicker(
-      'tz-page-scroll',
-      onchange,
-      zones[0] ?? '',
+    const screen = await renderPicker('tz-page-scroll', {
+      value: zones[0] ?? '',
       zones,
-    );
+    });
 
     const spacer = document.createElement('div');
     spacer.style.height = '2000px';
@@ -584,12 +517,8 @@ describe('<TimezonePicker /> scroll reset', () => {
       expect(listbox.scrollHeight).toBeGreaterThan(listbox.clientHeight);
       expect(window.scrollY).toBe(initialScrollY);
 
-      for (let i = 0; i < 20; i++) {
-        input.dispatchEvent(
-          new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowDown' }),
-        );
-        await settle();
-      }
+      for (let i = 0; i < 20; i++)
+        await pressKey(input, 'ArrowDown');
 
       expect(listbox.scrollTop).toBeGreaterThan(0);
       expect(window.scrollY).toBe(initialScrollY);
@@ -599,7 +528,7 @@ describe('<TimezonePicker /> scroll reset', () => {
       style.remove();
       spacer.remove();
       window.scrollTo(0, 0);
-      screen.unmount();
+      await screen.unmount();
     }
   });
 });

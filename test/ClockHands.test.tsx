@@ -33,9 +33,9 @@ const mountZone = (zone: Signal<string>) =>
 
 const renderAtZone = (zone: string) => mountZone(signal(zone));
 
-const renderWithZone = (initialZone: string) => {
+const renderWithZone = async (initialZone: string) => {
   const zone = signal(initialZone);
-  const screen = mountZone(zone);
+  const screen = await mountZone(zone);
   return { screen, zone };
 };
 
@@ -69,34 +69,34 @@ describe('<ClockHands /> in a fixed zone', () => {
     [11, 'rotate(330)'],
   ])('renders hour %i in UTC as %s', async (hours, transform) => {
     await setTime(Date.UTC(2020, 0, 1, hours, 0, 0, 0));
-    const screen = renderAtZone('UTC');
+    const screen = await renderAtZone('UTC');
     expect(screen.getByTestId(clockHourId)).toHaveAttribute(
       'transform',
       transform,
     );
-    screen.unmount();
+    await screen.unmount();
   });
 
   test('renders second 15 in UTC', async () => {
     await setTime(Date.UTC(2020, 0, 1, 0, 0, 15, 0));
-    const screen = renderAtZone('UTC');
+    const screen = await renderAtZone('UTC');
     expect(screen.getByTestId(clockSecondId)).toHaveAttribute(
       'transform',
       'rotate(90)',
     );
-    screen.unmount();
+    await screen.unmount();
   });
 
   test.each(minuteSecondCases)(
     'renders minute %i in UTC as %s',
     async (minutes, transform) => {
       await setTime(Date.UTC(2020, 0, 1, 0, minutes, 0, 0));
-      const screen = renderAtZone('UTC');
+      const screen = await renderAtZone('UTC');
       expect(screen.getByTestId(clockMinuteId)).toHaveAttribute(
         'transform',
         transform,
       );
-      screen.unmount();
+      await screen.unmount();
     },
   );
 
@@ -104,12 +104,12 @@ describe('<ClockHands /> in a fixed zone', () => {
     'renders second %i in UTC as %s',
     async (seconds, transform) => {
       await setTime(Date.UTC(2020, 0, 1, 0, 0, seconds, 0));
-      const screen = renderAtZone('UTC');
+      const screen = await renderAtZone('UTC');
       expect(screen.getByTestId(clockSecondId)).toHaveAttribute(
         'transform',
         transform,
       );
-      screen.unmount();
+      await screen.unmount();
     },
   );
 });
@@ -122,24 +122,24 @@ describe('<ClockHands />', () => {
     [6, 'rotate(180)'],
     [11, 'rotate(330)'],
     [12, 'rotate(0)'],
-  ])('renders hour %i as %s', (hours, transform) => {
+  ])('renders hour %i as %s', async (hours, transform) => {
     setLocalTime(hours);
-    const screen = renderAtZone(getTimeZone());
+    const screen = await renderAtZone(getTimeZone());
     expect(screen.getByTestId(clockHourId)).toHaveAttribute(
       'transform',
       transform,
     );
-    screen.unmount();
+    await screen.unmount();
   });
 
-  test('defaults to the runtime timezone', () => {
+  test('defaults to the runtime timezone', async () => {
     setLocalTime(3);
-    const screen = renderAtZone(getTimeZone());
+    const screen = await renderAtZone(getTimeZone());
     expect(screen.getByTestId(clockHourId)).toHaveAttribute(
       'transform',
       'rotate(90)',
     );
-    screen.unmount();
+    await screen.unmount();
   });
 });
 
@@ -149,7 +149,7 @@ describe('<ClockHands /> zone change animation', () => {
 
   test('animates the hour hand when the zone changes', async () => {
     await setTime(start);
-    const { screen, zone } = renderWithZone('UTC');
+    const { screen, zone } = await renderWithZone('UTC');
 
     expect(screen.getByTestId(clockHourId)).toHaveAttribute(
       'transform',
@@ -176,12 +176,12 @@ describe('<ClockHands /> zone change animation', () => {
       'transform',
       'rotate(30)',
     );
-    screen.unmount();
+    await screen.unmount();
   });
 
   test('animates the minute hand when the zone changes', async () => {
     await setTime(start);
-    const { screen, zone } = renderWithZone('UTC');
+    const { screen, zone } = await renderWithZone('UTC');
 
     expect(screen.getByTestId(clockMinuteId)).toHaveAttribute(
       'transform',
@@ -206,13 +206,13 @@ describe('<ClockHands /> zone change animation', () => {
       270,
       0,
     );
-    screen.unmount();
+    await screen.unmount();
   });
 
   test('does not animate when switching between zones with the same offset', async () => {
     // Paris and Berlin share CET, so both read 01:00 in January.
     await setTime(start);
-    const { screen, zone } = renderWithZone('Europe/Paris');
+    const { screen, zone } = await renderWithZone('Europe/Paris');
 
     expect(screen.getByTestId(clockHourId)).toHaveAttribute(
       'transform',
@@ -226,13 +226,13 @@ describe('<ClockHands /> zone change animation', () => {
       'transform',
       'rotate(30)',
     );
-    screen.unmount();
+    await screen.unmount();
   });
 
   test('animates forward across zones more than 12h apart', async () => {
     // Sydney is ahead of LA, so the hands must advance.
     await setTime(Date.UTC(2020, 0, 1, 12, 0, 0, 0));
-    const { screen, zone } = renderWithZone('America/Los_Angeles');
+    const { screen, zone } = await renderWithZone('America/Los_Angeles');
 
     expect(screen.getByTestId(clockHourId)).toHaveAttribute(
       'transform',
@@ -246,12 +246,12 @@ describe('<ClockHands /> zone change animation', () => {
       'transform',
       'rotate(330)',
     );
-    screen.unmount();
+    await screen.unmount();
   });
 
   test('does not animate the minute hand between whole-hour offset zones', async () => {
     await setTime(Date.UTC(2020, 0, 1, 12, 0, 0, 0)); // Belgrade = 13:00, Khandyga = 21:00
-    const { screen, zone } = renderWithZone('Asia/Khandyga');
+    const { screen, zone } = await renderWithZone('Asia/Khandyga');
 
     await changeZone(zone, 'Europe/Belgrade');
 
@@ -260,12 +260,12 @@ describe('<ClockHands /> zone change animation', () => {
       0,
       0,
     );
-    screen.unmount();
+    await screen.unmount();
   });
 
   test('redirects a minute-hand animation mid-flight', async () => {
     await setTime(start);
-    const { screen, zone } = renderWithZone('UTC');
+    const { screen, zone } = await renderWithZone('UTC');
 
     // Start animating toward Asia/Kathmandu (UTC+5:45) — minute hand moves.
     await changeZone(zone, 'Asia/Kathmandu');
@@ -285,12 +285,12 @@ describe('<ClockHands /> zone change animation', () => {
       0,
       0,
     );
-    screen.unmount();
+    await screen.unmount();
   });
 
   test('redirects the animation when the zone changes mid-animation', async () => {
     await setTime(start);
-    const { screen, zone } = renderWithZone('UTC');
+    const { screen, zone } = await renderWithZone('UTC');
 
     // Start animating toward Europe/Berlin (+1 hour).
     await changeZone(zone, 'Europe/Berlin');
@@ -310,6 +310,6 @@ describe('<ClockHands /> zone change animation', () => {
       270,
       0,
     );
-    screen.unmount();
+    await screen.unmount();
   });
 });

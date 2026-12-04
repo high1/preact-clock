@@ -106,14 +106,12 @@ export const useClockAnimation = (
     rotate(
       eased.value === 1 ? time.hour : easedFraction(time.hour, hourDeltaRef.current),
       1,
-    ),
-  );
+    ));
   const minute = useComputed(() =>
     rotate(
       eased.value === 1 ? time.minute : easedFraction(time.minute, minuteDeltaRef.current),
       1,
-    ),
-  );
+    ));
 
   return { hour, minute, second, subsecond };
 };
