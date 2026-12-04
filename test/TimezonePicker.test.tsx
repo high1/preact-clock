@@ -57,7 +57,6 @@ describe('<TimezonePicker />', () => {
     const input = screen.getByRole('combobox');
     expect(input.element()).toHaveFocus();
     expect(hasListbox()).toBe(true);
-    await screen.unmount();
   });
 
   test('closes on Escape and restores focus to the trigger', async () => {
@@ -72,7 +71,6 @@ describe('<TimezonePicker />', () => {
 
     expect(hasListbox()).toBe(false);
     expect(document.activeElement).toBe(trigger);
-    await screen.unmount();
   });
 
   test('closes on outside pointerdown without stealing focus', async () => {
@@ -93,7 +91,6 @@ describe('<TimezonePicker />', () => {
     expect(document.activeElement).toBe(outside);
 
     outside.remove();
-    await screen.unmount();
   });
 
   test('closes on Tab', async () => {
@@ -106,7 +103,6 @@ describe('<TimezonePicker />', () => {
     await pressKey(input, 'Tab');
 
     expect(hasListbox()).toBe(false);
-    await screen.unmount();
   });
 
   test('ArrowDown and ArrowUp move the highlight and clamp within bounds', async () => {
@@ -133,7 +129,6 @@ describe('<TimezonePicker />', () => {
     expect(input.getAttribute('aria-activedescendant')).toBe(
       'tz-listbox-option-0',
     );
-    await screen.unmount();
   });
 
   test('Home and End move the active index to the first and last options', async () => {
@@ -153,7 +148,6 @@ describe('<TimezonePicker />', () => {
     expect(input.getAttribute('aria-activedescendant')).toBe(
       'tz-home-end-listbox-option-4',
     );
-    await screen.unmount();
   });
 
   test('Enter selects the highlighted option and restores focus', async () => {
@@ -169,7 +163,6 @@ describe('<TimezonePicker />', () => {
     expect(onchange).toHaveBeenCalledWith('UTC');
     expect(hasListbox()).toBe(false);
     expect(document.activeElement).toBe(trigger);
-    await screen.unmount();
   });
 
   test('Enter during IME composition does not commit', async () => {
@@ -190,7 +183,6 @@ describe('<TimezonePicker />', () => {
 
     expect(onchange).not.toHaveBeenCalled();
     expect(hasListbox()).toBe(true);
-    await screen.unmount();
   });
 
   test('clicking an option selects it', async () => {
@@ -202,7 +194,6 @@ describe('<TimezonePicker />', () => {
     await screen.getByText('Tokyo').click();
 
     expect(onchange).toHaveBeenCalledWith('Asia/Tokyo');
-    await screen.unmount();
   });
 
   test('search filters the available zones', async () => {
@@ -216,7 +207,6 @@ describe('<TimezonePicker />', () => {
 
     expect(hasText('Tokyo')).toBe(true);
     expect(hasText('Berlin')).toBe(false);
-    await screen.unmount();
   });
 
   test('shows the empty state when nothing matches', async () => {
@@ -229,7 +219,6 @@ describe('<TimezonePicker />', () => {
     await typeQuery(input, 'zzzzz');
 
     expect(hasText('No matching timezones')).toBe(true);
-    await screen.unmount();
   });
 
   test('opens above when there is not enough room below', async () => {
@@ -256,7 +245,6 @@ describe('<TimezonePicker />', () => {
     expect(popup?.className).toContain('inset-be-full');
 
     rectSpy.mockRestore();
-    await screen.unmount();
   });
 
   test('opens with no options when zones is empty', async () => {
@@ -266,7 +254,6 @@ describe('<TimezonePicker />', () => {
     await settle();
 
     expect(hasText('No matching timezones')).toBe(true);
-    await screen.unmount();
   });
 });
 
@@ -280,7 +267,6 @@ describe('<TimezonePicker /> additional branches', () => {
     await pressKey(trigger, 'ArrowDown');
 
     expect(document.querySelector('[role="listbox"]')).not.toBeNull();
-    await screen.unmount();
   });
 
   test('opens on ArrowUp when the trigger is focused', async () => {
@@ -292,7 +278,6 @@ describe('<TimezonePicker /> additional branches', () => {
     await pressKey(trigger, 'ArrowUp');
 
     expect(document.querySelector('[role="listbox"]')).not.toBeNull();
-    await screen.unmount();
   });
 
   test('toggles closed when the trigger is clicked while open', async () => {
@@ -305,7 +290,6 @@ describe('<TimezonePicker /> additional branches', () => {
     await screen.getByRole('button').click();
     await settle();
     expect(document.querySelector('[role="listbox"]')).toBeNull();
-    await screen.unmount();
   });
 
   test('move does nothing when there are no options', async () => {
@@ -321,7 +305,6 @@ describe('<TimezonePicker /> additional branches', () => {
     await pressKey(input, 'ArrowDown');
 
     expect(input.getAttribute('aria-activedescendant')).toBe(before);
-    await screen.unmount();
   });
 
   test('Enter does nothing when there are no options', async () => {
@@ -336,7 +319,6 @@ describe('<TimezonePicker /> additional branches', () => {
     await pressKey(input, 'Enter');
 
     expect(onchange).not.toHaveBeenCalled();
-    await screen.unmount();
   });
 
   test('closes the popup on window resize', async () => {
@@ -367,7 +349,6 @@ describe('<TimezonePicker /> additional branches', () => {
       value: width,
       writable: true,
     });
-    await screen.unmount();
   });
 
   test('ignores non-arrow keys on the closed trigger', async () => {
@@ -379,11 +360,10 @@ describe('<TimezonePicker /> additional branches', () => {
     await pressKey(trigger, 'Tab');
 
     expect(document.querySelector('[role="listbox"]')).toBeNull();
-    await screen.unmount();
   });
 
   test('ignores pointerdown outside while closed', async () => {
-    const screen = await renderPicker('tz8');
+    await renderPicker('tz8');
     await settle();
 
     const outside = document.createElement('button');
@@ -396,7 +376,6 @@ describe('<TimezonePicker /> additional branches', () => {
     expect(document.querySelector('[role="listbox"]')).toBeNull();
 
     outside.remove();
-    await screen.unmount();
   });
 });
 
@@ -417,7 +396,6 @@ describe('<TimezonePicker /> document pointerdown', () => {
     expect(document.querySelector('[role="listbox"]')).toBeNull();
 
     outside.remove();
-    await screen.unmount();
   });
 });
 
@@ -441,7 +419,6 @@ describe('<TimezonePicker /> closed-state trigger', () => {
     expect(input instanceof HTMLInputElement ? input.value : '').toBe('tok');
     expect(input.getAttribute('aria-activedescendant')).toBe(activeBefore);
     expect(onchange).not.toHaveBeenCalled();
-    await screen.unmount();
   });
 });
 
@@ -470,7 +447,6 @@ describe('<TimezonePicker /> scroll reset', () => {
     await typeQuery(input, 'europe');
 
     expect(listbox.scrollTop).toBe(0);
-    await screen.unmount();
   });
 
   test('does not scroll the page when opening or navigating the list', async () => {
@@ -528,7 +504,6 @@ describe('<TimezonePicker /> scroll reset', () => {
       style.remove();
       spacer.remove();
       window.scrollTo(0, 0);
-      await screen.unmount();
     }
   });
 });

@@ -74,7 +74,6 @@ describe('<ClockHands /> in a fixed zone', () => {
       'transform',
       transform,
     );
-    await screen.unmount();
   });
 
   test('renders second 15 in UTC', async () => {
@@ -84,7 +83,6 @@ describe('<ClockHands /> in a fixed zone', () => {
       'transform',
       'rotate(90)',
     );
-    await screen.unmount();
   });
 
   test.each(minuteSecondCases)(
@@ -96,7 +94,6 @@ describe('<ClockHands /> in a fixed zone', () => {
         'transform',
         transform,
       );
-      await screen.unmount();
     },
   );
 
@@ -109,7 +106,6 @@ describe('<ClockHands /> in a fixed zone', () => {
         'transform',
         transform,
       );
-      await screen.unmount();
     },
   );
 });
@@ -129,7 +125,6 @@ describe('<ClockHands />', () => {
       'transform',
       transform,
     );
-    await screen.unmount();
   });
 
   test('defaults to the runtime timezone', async () => {
@@ -139,7 +134,6 @@ describe('<ClockHands />', () => {
       'transform',
       'rotate(90)',
     );
-    await screen.unmount();
   });
 });
 
@@ -176,7 +170,6 @@ describe('<ClockHands /> zone change animation', () => {
       'transform',
       'rotate(30)',
     );
-    await screen.unmount();
   });
 
   test('animates the minute hand when the zone changes', async () => {
@@ -206,7 +199,6 @@ describe('<ClockHands /> zone change animation', () => {
       270,
       0,
     );
-    await screen.unmount();
   });
 
   test('does not animate when switching between zones with the same offset', async () => {
@@ -226,7 +218,6 @@ describe('<ClockHands /> zone change animation', () => {
       'transform',
       'rotate(30)',
     );
-    await screen.unmount();
   });
 
   test('animates forward across zones more than 12h apart', async () => {
@@ -246,7 +237,6 @@ describe('<ClockHands /> zone change animation', () => {
       'transform',
       'rotate(330)',
     );
-    await screen.unmount();
   });
 
   test('does not animate the minute hand between whole-hour offset zones', async () => {
@@ -260,7 +250,6 @@ describe('<ClockHands /> zone change animation', () => {
       0,
       0,
     );
-    await screen.unmount();
   });
 
   test('redirects a minute-hand animation mid-flight', async () => {
@@ -285,7 +274,6 @@ describe('<ClockHands /> zone change animation', () => {
       0,
       0,
     );
-    await screen.unmount();
   });
 
   test('redirects the animation when the zone changes mid-animation', async () => {
@@ -310,6 +298,5 @@ describe('<ClockHands /> zone change animation', () => {
       270,
       0,
     );
-    await screen.unmount();
   });
 });
