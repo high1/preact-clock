@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'vitest';
-import { cleanup, render } from 'vitest-browser-preact';
+import { render } from 'vitest-browser-preact';
 
 import { ThemeToggle } from '#src/ThemeToggle';
 import { settle } from '#test/helpers';
@@ -42,7 +42,6 @@ function mockMediaQuery(initialMatches = false) {
 
 describe('<ThemeToggle />', () => {
   afterEach(() => {
-    cleanup();
     localStorage.removeItem('theme');
     document.documentElement.classList.remove('dark', 'light');
   });

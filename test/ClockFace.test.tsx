@@ -9,7 +9,6 @@ describe('<ClockFace />', () => {
   test('renders clock face', async () => {
     const screen = await render(<ClockFace />);
     expect(screen.getByTestId(clockFaceId)).toBeInTheDocument();
-    await screen.unmount();
   });
 
   test('renders live region announcing the time', async () => {
@@ -19,7 +18,6 @@ describe('<ClockFace />', () => {
       'aria-live',
       'polite',
     );
-    await screen.unmount();
   });
 
   test('unmounts clock face', async () => {
@@ -56,6 +54,5 @@ describe('<ClockFace /> zone selection', () => {
     await settle();
 
     expect(trigger?.textContent ?? '').toContain(expectedLabel);
-    await screen.unmount();
   });
 });
