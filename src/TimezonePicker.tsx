@@ -35,18 +35,15 @@ export const TimezonePicker = (props: Props) => {
   const optionId = (index: number) => `${listboxId()}-option-${index}`;
 
   const groups = useComputed(() =>
-    getTimezoneGroups(props.zones, query.value ?? ''),
-  );
+    getTimezoneGroups(props.zones, query.value ?? ''));
 
   const options = useComputed(() =>
-    groups.value.flatMap(group => group.items.map(item => item.zone)),
-  );
+    groups.value.flatMap(group => group.items.map(item => item.zone)));
 
   const activeOptionId = useComputed(() =>
     options.value[activeIndex.value] === undefined
       ? undefined
-      : optionId(activeIndex.value),
-  );
+      : optionId(activeIndex.value));
 
   function closePicker(restoreFocus = false) {
     open.value = false;

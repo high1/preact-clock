@@ -2,14 +2,9 @@ import { afterEach, describe, expect, test } from 'vitest';
 import { cleanup, render } from 'vitest-browser-preact';
 
 import { ThemeToggle } from '#src/ThemeToggle';
+import { settle } from '#test/helpers';
 
 const MEDIA_QUERY = '(prefers-color-scheme: dark)';
-
-// Let Preact's passive effects run before asserting.
-const settle = () =>
-  new Promise<void>((resolve) => {
-    requestAnimationFrame(() => setTimeout(resolve, 0));
-  });
 
 function mockMediaQuery(initialMatches = false) {
   const listeners = new Map<string, (e: MediaQueryListEvent) => void>();
@@ -53,7 +48,7 @@ describe('<ThemeToggle />', () => {
   });
 
   test('toggles the theme class on the document element', async () => {
-    const screen = render(<ThemeToggle />);
+    const screen = await render(<ThemeToggle />);
     await settle();
     const initialHasDark = document.documentElement.classList.contains('dark');
     const initialHasLight
@@ -73,7 +68,7 @@ describe('<ThemeToggle />', () => {
     const { fire, restore } = mockMediaQuery();
 
     try {
-      render(<ThemeToggle />);
+      await render(<ThemeToggle />);
       await settle();
 
       fire(true);
@@ -90,7 +85,7 @@ describe('<ThemeToggle />', () => {
     const { fire, restore } = mockMediaQuery();
 
     try {
-      render(<ThemeToggle />);
+      await render(<ThemeToggle />);
       await settle();
 
       fire(true);
@@ -108,7 +103,7 @@ describe('<ThemeToggle />', () => {
     ).matches;
     localStorage.setItem('theme', systemWantsDark ? 'dark' : 'light');
 
-    render(<ThemeToggle />);
+    await render(<ThemeToggle />);
     await settle();
 
     expect(localStorage.getItem('theme')).toBeNull();
@@ -119,7 +114,7 @@ describe('<ThemeToggle />', () => {
     const systemWantsDark = window.matchMedia(
       '(prefers-color-scheme: dark)',
     ).matches;
-    const screen = render(<ThemeToggle />);
+    const screen = await render(<ThemeToggle />);
     await settle();
 
     await screen.getByRole('button').click();
@@ -134,7 +129,7 @@ describe('<ThemeToggle />', () => {
 
   test('removes the saved theme when toggling back to the system preference', async () => {
     localStorage.removeItem('theme');
-    const screen = render(<ThemeToggle />);
+    const screen = await render(<ThemeToggle />);
     await settle();
 
     await screen.getByRole('button').click();
@@ -150,7 +145,7 @@ describe('<ThemeToggle />', () => {
     ).matches;
     localStorage.setItem('theme', systemWantsDark ? 'light' : 'dark');
 
-    render(<ThemeToggle />);
+    await render(<ThemeToggle />);
     await settle();
 
     expect(localStorage.getItem('theme')).toBe(
@@ -160,7 +155,7 @@ describe('<ThemeToggle />', () => {
 
   test('writes a theme override when the toggled theme differs from the system preference', async () => {
     localStorage.removeItem('theme');
-    const screen = render(<ThemeToggle />);
+    const screen = await render(<ThemeToggle />);
     await settle();
 
     await screen.getByRole('button').click();
@@ -172,7 +167,7 @@ describe('<ThemeToggle />', () => {
     const { restore } = mockMediaQuery(true);
 
     try {
-      const screen = render(<ThemeToggle />);
+      const screen = await render(<ThemeToggle />);
       await settle();
 
       await screen.getByRole('button').click();

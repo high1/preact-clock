@@ -5,8 +5,8 @@ import { clockGraduationId, seconds } from '#src/common';
 import { Graduations } from '#src/Graduations';
 
 describe('<Graduations />', () => {
-  test('renders all graduations', () => {
-    const screen = render(<Graduations />);
+  test('renders all graduations', async () => {
+    const screen = await render(<Graduations />);
     expect(
       screen.getByTestId(new RegExp(`^${clockGraduationId}-(?:\\d|[1-5]\\d)$`)),
     ).toHaveLength(seconds);

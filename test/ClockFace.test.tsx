@@ -3,40 +3,35 @@ import { render } from 'vitest-browser-preact';
 
 import { ClockFace } from '#src/ClockFace';
 import { clockFaceId, clockLiveRegionId } from '#src/common';
-
-// Let Preact's passive effects run before asserting.
-const settle = () =>
-  new Promise<void>((resolve) => {
-    requestAnimationFrame(() => setTimeout(resolve, 0));
-  });
+import { settle } from '#test/helpers';
 
 describe('<ClockFace />', () => {
-  test('renders clock face', () => {
-    const screen = render(<ClockFace />);
+  test('renders clock face', async () => {
+    const screen = await render(<ClockFace />);
     expect(screen.getByTestId(clockFaceId)).toBeInTheDocument();
-    screen.unmount();
+    await screen.unmount();
   });
 
-  test('renders live region announcing the time', () => {
-    const screen = render(<ClockFace />);
+  test('renders live region announcing the time', async () => {
+    const screen = await render(<ClockFace />);
     expect(screen.getByTestId(clockLiveRegionId)).toBeInTheDocument();
     expect(screen.getByTestId(clockLiveRegionId)).toHaveAttribute(
       'aria-live',
       'polite',
     );
-    screen.unmount();
+    await screen.unmount();
   });
 
-  test('unmounts clock face', () => {
-    const screen = render(<ClockFace />);
-    screen.unmount();
+  test('unmounts clock face', async () => {
+    const screen = await render(<ClockFace />);
+    await screen.unmount();
     expect(screen.getByTestId(clockFaceId)).not.toBeInTheDocument();
   });
 
-  test('cancels the animation frame on unmount', () => {
+  test('cancels the animation frame on unmount', async () => {
     const cancelSpy = vi.spyOn(window, 'cancelAnimationFrame');
-    const screen = render(<ClockFace />);
-    screen.unmount();
+    const screen = await render(<ClockFace />);
+    await screen.unmount();
     expect(cancelSpy).toHaveBeenCalled();
     cancelSpy.mockRestore();
   });
@@ -44,7 +39,7 @@ describe('<ClockFace />', () => {
 
 describe('<ClockFace /> zone selection', () => {
   test('updates the displayed zone when a new zone is selected', async () => {
-    const screen = render(<ClockFace />);
+    const screen = await render(<ClockFace />);
     await settle();
 
     const initialZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -61,6 +56,6 @@ describe('<ClockFace /> zone selection', () => {
     await settle();
 
     expect(trigger?.textContent ?? '').toContain(expectedLabel);
-    screen.unmount();
+    await screen.unmount();
   });
 });

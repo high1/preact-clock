@@ -23,8 +23,7 @@ export const ClockFace = () => {
 
   // Passing the signal to the live region updates only its text node.
   const clock = useComputed(() =>
-    getSecondsSinceMidnightIn(now.value, currentZone.value),
-  );
+    getSecondsSinceMidnightIn(now.value, currentZone.value));
   const time = useComputed(() => formatTime(clock.value));
 
   return (
