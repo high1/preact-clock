@@ -4,18 +4,18 @@ import { render } from 'vitest-browser-preact';
 
 import { ClockHands } from '#src/ClockHands';
 import { clockHourId, clockMinuteId, clockSecondId } from '#src/common';
-import { getTimeZone, setNow } from '#src/time';
+import { getTimeZone, now } from '#src/time';
 import { ANIMATION_DURATION } from '#src/useClockAnimation';
 
 // Reset the shared clock between tests to avoid inherited state.
 const setLocalTime = (hours = 0, minutes = 0, seconds = 0) => {
   vi.setSystemTime(new Date(2020, 0, 1, hours, minutes, seconds, 0));
-  setNow(Date.now());
+  now.value = Date.now();
 };
 
 // Fake timers need a tick and a microtask for effects and DOM updates.
 const setTime = async (timestamp: number) => {
-  setNow(timestamp);
+  now.value = timestamp;
   await Promise.resolve();
   vi.advanceTimersByTime(100); // flush rAF-deferred signal effects
   await Promise.resolve();

@@ -26,11 +26,6 @@ export const toSeconds = (
 // Shared instant driven by one rAF loop.
 export const now = signal(Date.now());
 
-// Test helper for advancing the shared clock without waiting for a frame.
-export const setNow = (timestamp: number) => {
-  now.value = timestamp;
-};
-
 let subscribers = 0;
 let frame = 0;
 
@@ -39,7 +34,7 @@ export const startClock = () => {
 
   if (subscribers === 1) {
     frame = requestAnimationFrame(function loop() {
-      setNow(Date.now());
+      now.value = Date.now();
       frame = requestAnimationFrame(loop);
     });
   }
