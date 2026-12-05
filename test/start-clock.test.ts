@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { now, setNow, startClock } from '#src/time';
+import { now, startClock } from '#src/time';
 
 describe('startClock', () => {
   const cleanups = new Set<() => void>();
@@ -111,9 +111,9 @@ describe('startClock', () => {
     stopNext();
   });
 
-  test('setNow updates the shared instant', () => {
+  test('writing now.value updates the shared instant', () => {
     const before = now.value;
-    setNow(before + 1_000);
+    now.value = before + 1_000;
 
     expect(now.value).toBe(before + 1_000);
   });
