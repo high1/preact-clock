@@ -34,9 +34,13 @@ const renderPicker = async (
     />,
   );
 
-const pressKey = async (element: Element, key: string) => {
+const pressKey = async (
+  element: Element,
+  key: string,
+  init: KeyboardEventInit = {},
+) => {
   element.dispatchEvent(
-    new KeyboardEvent('keydown', { bubbles: true, key }),
+    new KeyboardEvent('keydown', { bubbles: true, key, ...init }),
   );
   await settle();
 };
@@ -172,14 +176,7 @@ describe('<TimezonePicker />', () => {
     await settle();
 
     const input = screen.getByRole('combobox').element();
-    input.dispatchEvent(
-      new KeyboardEvent('keydown', {
-        bubbles: true,
-        isComposing: true,
-        key: 'Enter',
-      }),
-    );
-    await settle();
+    await pressKey(input, 'Enter', { isComposing: true });
 
     expect(onchange).not.toHaveBeenCalled();
     expect(hasListbox()).toBe(true);
@@ -266,7 +263,7 @@ describe('<TimezonePicker /> additional branches', () => {
     trigger.focus();
     await pressKey(trigger, 'ArrowDown');
 
-    expect(document.querySelector('[role="listbox"]')).not.toBeNull();
+    expect(hasListbox()).toBe(true);
   });
 
   test('opens on ArrowUp when the trigger is focused', async () => {
@@ -277,7 +274,7 @@ describe('<TimezonePicker /> additional branches', () => {
     trigger.focus();
     await pressKey(trigger, 'ArrowUp');
 
-    expect(document.querySelector('[role="listbox"]')).not.toBeNull();
+    expect(hasListbox()).toBe(true);
   });
 
   test('toggles closed when the trigger is clicked while open', async () => {
@@ -285,11 +282,11 @@ describe('<TimezonePicker /> additional branches', () => {
 
     await screen.getByRole('button').click();
     await settle();
-    expect(document.querySelector('[role="listbox"]')).not.toBeNull();
+    expect(hasListbox()).toBe(true);
 
     await screen.getByRole('button').click();
     await settle();
-    expect(document.querySelector('[role="listbox"]')).toBeNull();
+    expect(hasListbox()).toBe(false);
   });
 
   test('move does nothing when there are no options', async () => {
@@ -326,12 +323,12 @@ describe('<TimezonePicker /> additional branches', () => {
 
     await screen.getByRole('button').click();
     await settle();
-    expect(document.querySelector('[role="listbox"]')).not.toBeNull();
+    expect(hasListbox()).toBe(true);
 
     // Resizing without changing width keeps the popup open.
     window.dispatchEvent(new Event('resize'));
     await settle();
-    expect(document.querySelector('[role="listbox"]')).not.toBeNull();
+    expect(hasListbox()).toBe(true);
 
     // A resize that changes the viewport width closes the popup.
     const width = window.innerWidth;
@@ -342,7 +339,7 @@ describe('<TimezonePicker /> additional branches', () => {
     });
     window.dispatchEvent(new Event('resize'));
     await settle();
-    expect(document.querySelector('[role="listbox"]')).toBeNull();
+    expect(hasListbox()).toBe(false);
 
     Object.defineProperty(window, 'innerWidth', {
       configurable: true,
@@ -359,7 +356,7 @@ describe('<TimezonePicker /> additional branches', () => {
     trigger.focus();
     await pressKey(trigger, 'Tab');
 
-    expect(document.querySelector('[role="listbox"]')).toBeNull();
+    expect(hasListbox()).toBe(false);
   });
 
   test('ignores pointerdown outside while closed', async () => {
@@ -373,7 +370,7 @@ describe('<TimezonePicker /> additional branches', () => {
     outside.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     await settle();
 
-    expect(document.querySelector('[role="listbox"]')).toBeNull();
+    expect(hasListbox()).toBe(false);
 
     outside.remove();
   });
@@ -385,7 +382,7 @@ describe('<TimezonePicker /> document pointerdown', () => {
 
     await screen.getByRole('button').click();
     await settle();
-    expect(document.querySelector('[role="listbox"]')).not.toBeNull();
+    expect(hasListbox()).toBe(true);
 
     const outside = document.createElement('div');
     document.body.appendChild(outside);
@@ -393,7 +390,7 @@ describe('<TimezonePicker /> document pointerdown', () => {
     outside.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     await settle();
 
-    expect(document.querySelector('[role="listbox"]')).toBeNull();
+    expect(hasListbox()).toBe(false);
 
     outside.remove();
   });
@@ -415,7 +412,7 @@ describe('<TimezonePicker /> closed-state trigger', () => {
     trigger.focus();
     await pressKey(trigger, 'ArrowDown');
 
-    expect(document.querySelector('[role="listbox"]')).not.toBeNull();
+    expect(hasListbox()).toBe(true);
     expect(input instanceof HTMLInputElement ? input.value : '').toBe('tok');
     expect(input.getAttribute('aria-activedescendant')).toBe(activeBefore);
     expect(onchange).not.toHaveBeenCalled();
@@ -424,11 +421,11 @@ describe('<TimezonePicker /> closed-state trigger', () => {
 
 describe('<TimezonePicker /> scroll reset', () => {
   test('resets list scroll when the search query changes', async () => {
-    const zones = Array.from(
+    const scrollZones = Array.from(
       { length: 40 },
       (_, index) => `Europe/City${index}`,
     );
-    const screen = await renderPicker('tz-scroll', { zones });
+    const screen = await renderPicker('tz-scroll', { zones: scrollZones });
 
     await screen.getByRole('button').click();
     await settle();
@@ -450,13 +447,13 @@ describe('<TimezonePicker /> scroll reset', () => {
   });
 
   test('does not scroll the page when opening or navigating the list', async () => {
-    const zones = Array.from(
+    const scrollZones = Array.from(
       { length: 40 },
       (_, index) => `Europe/City${index}`,
     );
     const screen = await renderPicker('tz-page-scroll', {
-      value: zones[0] ?? '',
-      zones,
+      value: scrollZones[0] ?? '',
+      zones: scrollZones,
     });
 
     const spacer = document.createElement('div');
