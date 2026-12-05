@@ -7,6 +7,7 @@ import markdown from '@eslint/markdown';
 import html from '@html-eslint/eslint-plugin';
 import signals from '@preact/eslint-plugin-signals';
 import stylistic from '@stylistic/eslint-plugin';
+import tailwindcss from 'eslint-plugin-better-tailwindcss';
 import { importX } from 'eslint-plugin-import-x';
 import jsxA11yX from 'eslint-plugin-jsx-a11y-x';
 import { configs as perfectionistConfigs } from 'eslint-plugin-perfectionist';
@@ -42,6 +43,7 @@ export default defineConfig(
         semi: true,
       }),
       perfectionistConfigs['recommended-natural'],
+      tailwindcss.configs.correctness,
     ],
     files: ['**/*.{ts,tsx}'],
     languageOptions: {
@@ -70,6 +72,7 @@ export default defineConfig(
         'error',
         { allowNumber: true },
       ],
+      'better-tailwindcss/no-unnecessary-whitespace': 'error',
       'curly': ['error', 'multi-or-nest'],
       'local/space-after-control-paren': 'error',
       'signals/no-conditional-value-read': 'error',
@@ -78,6 +81,11 @@ export default defineConfig(
       'signals/no-signal-write-in-computed': 'error',
       'signals/no-useless-computed': 'error',
       'signals/no-value-after-await': 'error',
+    },
+    settings: {
+      'better-tailwindcss': {
+        entryPoint: 'src/index.css',
+      },
     },
   },
   {

@@ -39,7 +39,7 @@ export const startClock = () => {
 
   if (subscribers === 1) {
     frame = requestAnimationFrame(function loop() {
-      now.value = Date.now();
+      setNow(Date.now());
       frame = requestAnimationFrame(loop);
     });
   }
