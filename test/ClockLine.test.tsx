@@ -17,9 +17,7 @@ describe('<ClockLine />', () => {
     const { container } = await render(<ClockLine {...props} />);
     const line = container.querySelector('line');
     expect(line).not.toBeNull();
-    // Computed y1 = length - limit = 70, not the rest value 999
     expect(line?.getAttribute('y1')).toBe('70');
-    // Computed y2 = -limit = -10, not the rest value -999
     expect(line?.getAttribute('y2')).toBe('-10');
   });
 
@@ -29,8 +27,8 @@ describe('<ClockLine />', () => {
     );
     const line = container.querySelector('line');
     expect(line).not.toBeNull();
-    expect(line?.getAttribute('y1')).toBe('-4'); // 6 - 10
-    expect(line?.getAttribute('y2')).toBe('-10'); // -limit
+    expect(line?.getAttribute('y1')).toBe('-4');
+    expect(line?.getAttribute('y2')).toBe('-10');
   });
 
   test('regular line omits y1 and sets y2 to -length', async () => {

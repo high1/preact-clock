@@ -1,14 +1,22 @@
 import { ClockLine as ClockHand } from '#src/ClockLine';
 import { clockHourId, clockMinuteId, clockSecondId } from '#src/common';
-import { useClockAnimation } from '#src/useClockAnimation';
+import {
+  ANIMATION_DURATION,
+  useClockAnimation,
+} from '#src/useClockAnimation';
 import { getTestId } from '#src/utilities';
 
 interface ClockHandsProps {
+  clock?: () => number;
   zone: () => string;
 }
 
 export const ClockHands = (props: ClockHandsProps) => {
-  const { hour, minute, second, subsecond } = useClockAnimation(props.zone);
+  const { hour, minute, second, subsecond } = useClockAnimation(
+    props.zone,
+    ANIMATION_DURATION,
+    props.clock,
+  );
 
   return (
     <>

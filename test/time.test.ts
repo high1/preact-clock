@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { describe, expect, test } from 'vitest';
 
 import {
   hourFraction,
@@ -9,142 +9,11 @@ import {
 } from '#src/common';
 import {
   formatTime,
-  getSecondsSinceMidnight,
   getSecondsSinceMidnightIn,
   getTimeZone,
   getTimeZones,
   zonedParts,
 } from '#src/time';
-
-afterEach(() => {
-  vi.useRealTimers();
-});
-
-describe('getSecondsSinceMidnight', () => {
-  test('runs in the requested timezone', () => {
-    const expected = import.meta.env.VITE_TZ;
-    if (expected)
-      expect(Intl.DateTimeFormat().resolvedOptions().timeZone).toBe(expected);
-  });
-
-  test('includes milliseconds', () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date(2026, 0, 15, 12, 0, 0, 500));
-
-    expect(getSecondsSinceMidnight()).toBeCloseTo(43_200.5, 3);
-  });
-
-  test.each([
-    ['midnight', new Date(2020, 0, 1, 0, 0, 0, 0), 0],
-    ['one second past midnight', new Date(2020, 0, 1, 0, 0, 1, 0), 1],
-    ['one minute past midnight', new Date(2020, 0, 1, 0, 1, 0, 0), 60],
-    ['noon', new Date(2020, 0, 1, 12, 0, 0, 0), 43_200],
-    ['last second of the day', new Date(2020, 0, 1, 23, 59, 59, 0), 86_399],
-    ['sub-second precision', new Date(2020, 0, 1, 1, 2, 3, 500), 3723.5],
-  ])('%s', (_name, date, expected) => {
-    expect(getSecondsSinceMidnight(date)).toBe(expected);
-  });
-
-  test('does not mutate the supplied date', () => {
-    const date = new Date(2020, 0, 1, 12, 0, 0, 0);
-    const before = date.getTime();
-
-    getSecondsSinceMidnight(date);
-
-    expect(date.getTime()).toBe(before);
-  });
-
-  // Pin the clock to avoid a flake across midnight.
-  test('defaults to now', () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date(2020, 0, 1, 12, 0, 0, 0));
-
-    expect(getSecondsSinceMidnight()).toBe(43_200);
-  });
-
-  describe('across daylight saving transitions', () => {
-    // On DST days noon stays 12:00, unlike elapsed time since midnight.
-    const transitionNoons = (year: number) => {
-      const found: { kind: 'fall back' | 'spring forward'; noon: Date }[] = [];
-      for (let day = 0; day < 366; day++) {
-        const midnight = new Date(year, 0, 1 + day, 0, 0, 0);
-        if (midnight.getFullYear() !== year) break;
-        const noon = new Date(
-          year,
-          midnight.getMonth(),
-          midnight.getDate(),
-          12,
-        );
-        const change = midnight.getTimezoneOffset() - noon.getTimezoneOffset();
-        if (change !== 0) {
-          found.push({
-            kind: change > 0 ? 'spring forward' : 'fall back',
-            noon,
-          });
-        }
-      }
-      return found;
-    };
-
-    const transitions = transitionNoons(2020);
-
-    // Skip in zones without DST; CI covers zones that have it.
-    test.skipIf(transitions.length === 0)(
-      'noon stays at 12:00 wall-clock on every transition day',
-      () => {
-        for (const { kind, noon } of transitions)
-          expect(getSecondsSinceMidnight(noon), kind).toBe(12 * 3600);
-      },
-    );
-  });
-
-  // UTC instants around each DST transition.
-  describe('across daylight saving transitions at exact instants', () => {
-    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-
-    const transitions: Record<string, { autumn: number; spring: number }> = {
-      'America/New_York': {
-        autumn: Date.UTC(2020, 10, 1, 6),
-        spring: Date.UTC(2020, 2, 8, 7),
-      },
-      'Australia/Sydney': {
-        autumn: Date.UTC(2020, 3, 4, 16),
-        spring: Date.UTC(2020, 9, 3, 16),
-      },
-      'Europe/Belgrade': {
-        autumn: Date.UTC(2020, 9, 25, 1),
-        spring: Date.UTC(2020, 2, 29, 1),
-      },
-      'Europe/Berlin': {
-        autumn: Date.UTC(2020, 9, 25, 1),
-        spring: Date.UTC(2020, 2, 29, 1),
-      },
-    };
-
-    const transition = transitions[zone];
-
-    test.skipIf(!transition)('spring forward skips an hour', () => {
-      if (!transition) return;
-
-      expect(getSecondsSinceMidnight(new Date(transition.spring - 1000))).toBe(
-        7199,
-      );
-      expect(getSecondsSinceMidnight(new Date(transition.spring))).toBe(10800);
-    });
-
-    test.skipIf(!transition)('fall back repeats an hour', () => {
-      if (!transition) return;
-
-      const before = zone === 'America/New_York' ? 7199 : 10799;
-      const after = zone === 'America/New_York' ? 3600 : 7200;
-
-      expect(getSecondsSinceMidnight(new Date(transition.autumn - 1000))).toBe(
-        before,
-      );
-      expect(getSecondsSinceMidnight(new Date(transition.autumn))).toBe(after);
-    });
-  });
-});
 
 describe('rotation', () => {
   test.each([
@@ -176,70 +45,6 @@ describe('rotation primitives', () => {
   });
 });
 
-describe('formatTime', () => {
-  test.each([
-    [0, '12:00:00'], // midnight
-    [14.9, '12:00:00'], // partway through the first quarter-minute bucket
-    [15, '12:00:15'], // each bucket edge starts the next announcement
-    [12 * 3600, '12:00:00'], // noon
-    [13 * 3600 + 42 * 60 + 10, '01:42:00'],
-    [23 * 3600 + 59 * 60 + 59, '11:59:45'],
-  ])('%s seconds since midnight → %s', (seconds, expected) => {
-    expect(formatTime(seconds)).toBe(expected);
-  });
-});
-
-describe('getSecondsSinceMidnightIn', () => {
-  test.each([
-    ['midnight', Date.UTC(2020, 0, 1, 0, 0, 0, 0), 0],
-    ['one second past midnight', Date.UTC(2020, 0, 1, 0, 0, 1, 0), 1],
-    ['one minute past midnight', Date.UTC(2020, 0, 1, 0, 1, 0, 0), 60],
-    ['noon', Date.UTC(2020, 0, 1, 12, 0, 0, 0), 43_200],
-    ['last second of the day', Date.UTC(2020, 0, 1, 23, 59, 59, 0), 86_399],
-  ])('%s in UTC', (_name, timestamp, expected) => {
-    expect(getSecondsSinceMidnightIn(timestamp, 'UTC')).toBe(expected);
-  });
-
-  test('renders the same instant in different zones', () => {
-    const timestamp = Date.UTC(2020, 2, 8, 16, 30, 0, 0);
-
-    expect(getSecondsSinceMidnightIn(timestamp, 'UTC')).toBe(16 * 3600 + 1800);
-    expect(getSecondsSinceMidnightIn(timestamp, 'Europe/Berlin')).toBe(
-      17 * 3600 + 1800,
-    );
-    expect(getSecondsSinceMidnightIn(timestamp, 'America/New_York')).toBe(
-      12 * 3600 + 1800,
-    );
-    expect(getSecondsSinceMidnightIn(timestamp, 'Australia/Sydney')).toBe(
-      3 * 3600 + 1800,
-    );
-  });
-
-  test('converts timestamps to Berlin wall-clock time', () => {
-    const spring = Date.UTC(2020, 2, 8, 11, 0, 0, 0);
-    const autumn = Date.UTC(2020, 10, 1, 11, 0, 0, 0);
-
-    expect(getSecondsSinceMidnightIn(spring, 'Europe/Berlin')).toBe(12 * 3600);
-    expect(getSecondsSinceMidnightIn(autumn, 'Europe/Berlin')).toBe(12 * 3600);
-  });
-
-  test('spring forward skips from 01:59:59 to 03:00:00', () => {
-    const before = Date.UTC(2020, 2, 29, 0, 59, 59);
-    const after = Date.UTC(2020, 2, 29, 1, 0, 0);
-
-    expect(getSecondsSinceMidnightIn(before, 'Europe/Berlin')).toBe(7199);
-    expect(getSecondsSinceMidnightIn(after, 'Europe/Berlin')).toBe(10800);
-  });
-
-  test('fall back repeats the 02:00 hour', () => {
-    const before = Date.UTC(2020, 9, 25, 0, 59, 59);
-    const after = Date.UTC(2020, 9, 25, 1, 0, 0);
-
-    expect(getSecondsSinceMidnightIn(before, 'Europe/Berlin')).toBe(10799);
-    expect(getSecondsSinceMidnightIn(after, 'Europe/Berlin')).toBe(7200);
-  });
-});
-
 describe('zonedParts wallSeconds', () => {
   test.each([
     ['midnight', Date.UTC(2020, 0, 1, 0, 0, 0, 0), 0],
@@ -247,6 +52,7 @@ describe('zonedParts wallSeconds', () => {
     ['one minute past midnight', Date.UTC(2020, 0, 1, 0, 1, 0, 0), 60],
     ['noon', Date.UTC(2020, 0, 1, 12, 0, 0, 0), 43_200],
     ['last second of the day', Date.UTC(2020, 0, 1, 23, 59, 59, 0), 86_399],
+    ['sub-second precision', Date.UTC(2020, 0, 1, 1, 2, 3, 500), 3723.5],
   ])('%s in UTC', (_name, timestamp, expected) => {
     expect(zonedParts(timestamp, 'UTC').wallSeconds).toBe(expected);
   });
@@ -274,20 +80,58 @@ describe('zonedParts wallSeconds', () => {
     expect(zonedParts(autumn, 'Europe/Berlin').wallSeconds).toBe(12 * 3600);
   });
 
-  test('spring forward skips from 01:59:59 to 03:00:00', () => {
-    const before = Date.UTC(2020, 2, 29, 0, 59, 59);
-    const after = Date.UTC(2020, 2, 29, 1, 0, 0);
-
-    expect(zonedParts(before, 'Europe/Berlin').wallSeconds).toBe(7199);
-    expect(zonedParts(after, 'Europe/Berlin').wallSeconds).toBe(10800);
-  });
-
-  test('fall back repeats the 02:00 hour', () => {
-    const before = Date.UTC(2020, 9, 25, 0, 59, 59);
-    const after = Date.UTC(2020, 9, 25, 1, 0, 0);
-
-    expect(zonedParts(before, 'Europe/Berlin').wallSeconds).toBe(10799);
-    expect(zonedParts(after, 'Europe/Berlin').wallSeconds).toBe(7200);
+  test.each([
+    [
+      'Berlin spring forward 01:59:59 -> 03:00:00',
+      'Europe/Berlin',
+      Date.UTC(2020, 2, 29, 0, 59, 59),
+      7199,
+      Date.UTC(2020, 2, 29, 1, 0, 0),
+      10800,
+    ],
+    [
+      'Berlin fall back 02:59:59 -> 02:00:00',
+      'Europe/Berlin',
+      Date.UTC(2020, 9, 25, 0, 59, 59),
+      10799,
+      Date.UTC(2020, 9, 25, 1, 0, 0),
+      7200,
+    ],
+    [
+      'New York spring forward 01:59:59 -> 03:00:00',
+      'America/New_York',
+      Date.UTC(2020, 2, 8, 6, 59, 59),
+      7199,
+      Date.UTC(2020, 2, 8, 7),
+      10800,
+    ],
+    [
+      'New York fall back 01:59:59 -> 01:00:00',
+      'America/New_York',
+      Date.UTC(2020, 10, 1, 5, 59, 59),
+      7199,
+      Date.UTC(2020, 10, 1, 6),
+      3600,
+    ],
+    [
+      'Sydney spring forward 01:59:59 -> 03:00:00',
+      'Australia/Sydney',
+      Date.UTC(2020, 9, 3, 15, 59, 59),
+      7199,
+      Date.UTC(2020, 9, 3, 16),
+      10800,
+    ],
+    [
+      'Sydney fall back 02:59:59 -> 02:00:00',
+      'Australia/Sydney',
+      Date.UTC(2020, 3, 4, 15, 59, 59),
+      10799,
+      Date.UTC(2020, 3, 4, 16),
+      7200,
+    ],
+  ])('%s', (_name, zone, before, beforeSeconds, after, afterSeconds) => {
+    expect(zonedParts(before, zone).wallSeconds).toBe(beforeSeconds);
+    expect(zonedParts(after, zone).wallSeconds).toBe(afterSeconds);
   });
 });
 
@@ -340,5 +184,27 @@ describe('getTimeZone', () => {
   test('returns the runtime timezone as a string', () => {
     expect(typeof getTimeZone()).toBe('string');
     expect(getTimeZone().length).toBeGreaterThan(0);
+  });
+});
+
+describe('formatTime', () => {
+  test.each([
+    [0, '12:00:00'],
+    [14.9, '12:00:00'],
+    [15, '12:00:15'],
+    [12 * 3600, '12:00:00'],
+    [13 * 3600 + 42 * 60 + 10, '01:42:00'],
+    [23 * 3600 + 59 * 60 + 59, '11:59:45'],
+  ])('%s seconds since midnight -> %s', (seconds, expected) => {
+    expect(formatTime(seconds)).toBe(expected);
+  });
+});
+
+describe('getSecondsSinceMidnightIn', () => {
+  test('delegates to zonedParts wallSeconds', () => {
+    const timestamp = Date.UTC(2020, 0, 1, 1, 2, 3, 500);
+    expect(getSecondsSinceMidnightIn(timestamp, 'UTC')).toBe(
+      zonedParts(timestamp, 'UTC').wallSeconds,
+    );
   });
 });

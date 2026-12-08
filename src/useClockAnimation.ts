@@ -7,7 +7,7 @@ import {
 import { useRef, useState } from 'preact/hooks';
 
 import { hourFraction, minuteFraction, rotate } from '#src/common';
-import { createTime, now, zonedParts } from '#src/time';
+import { createTime, getNow, zonedParts } from '#src/time';
 
 export const ANIMATION_DURATION = 500;
 
@@ -40,8 +40,9 @@ export function directionalDelta(
 export const useClockAnimation = (
   zone: () => string,
   duration = ANIMATION_DURATION,
+  clock: () => number = getNow,
 ) => {
-  const [time] = useState(() => createTime(zone));
+  const [time] = useState(() => createTime(zone, clock));
 
   const animationStart = useSignal<number>();
   const hourDeltaRef = useRef(0);
@@ -60,7 +61,7 @@ export const useClockAnimation = (
       return;
     }
 
-    const nowValue = untracked(() => now.value);
+    const nowValue = untracked(() => clock());
     const previousParts = zonedParts(nowValue, previousZoneRef.current);
     const newParts = zonedParts(nowValue, currentZone);
     const forward = newParts.offset >= previousParts.offset;
@@ -81,7 +82,7 @@ export const useClockAnimation = (
 
   const progress = useComputed(() => {
     const start = animationStart.value;
-    const current = now.value;
+    const current = clock();
 
     return start === undefined ? 1 : Math.min((current - start) / duration, 1);
   });

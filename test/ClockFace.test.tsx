@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-preact';
 
 import { ClockFace } from '#src/ClockFace';
-import { clockFaceId, clockLiveRegionId } from '#src/common';
+import { clockFaceId, clockLiveRegionId, clockTimezoneId } from '#src/common';
 import { settle } from '#test/helpers';
 
 describe('<ClockFace />', () => {
@@ -46,7 +46,7 @@ describe('<ClockFace /> zone selection', () => {
     const expectedLabel
       = selectedZone === 'Pacific/Auckland' ? 'Auckland' : 'UTC';
 
-    const trigger = document.getElementById('clock-timezone');
+    const trigger = document.getElementById(clockTimezoneId);
     trigger?.click();
     await settle();
 

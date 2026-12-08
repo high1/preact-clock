@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { now, startClock } from '#src/time';
+import { getNow, startClock } from '#src/time';
 
 describe('startClock', () => {
   const cleanups = new Set<() => void>();
@@ -35,9 +35,9 @@ describe('startClock', () => {
       1,
     );
 
-    const before = now.value;
+    const before = getNow();
     vi.advanceTimersToNextFrame();
-    expect(now.value).not.toBe(before);
+    expect(getNow()).not.toBe(before);
 
     stop();
   });
@@ -60,13 +60,13 @@ describe('startClock', () => {
     const stop = start();
 
     vi.advanceTimersToNextFrame();
-    const afterRun = now.value;
+    const afterRun = getNow();
     expect(afterRun).toBeGreaterThan(0);
 
     stop();
     vi.advanceTimersToNextFrame();
 
-    expect(now.value).toBe(afterRun);
+    expect(getNow()).toBe(afterRun);
   });
 
   test('keeps the loop running while any subscriber remains', () => {
@@ -75,14 +75,14 @@ describe('startClock', () => {
     const stopThird = start();
 
     vi.advanceTimersToNextFrame();
-    const before = now.value;
+    const before = getNow();
     expect(before).toBeGreaterThan(0);
 
     stopFirst();
     stopSecond();
 
     vi.advanceTimersToNextFrame();
-    expect(now.value).not.toBe(before);
+    expect(getNow()).not.toBe(before);
 
     stopThird();
   });
@@ -109,12 +109,5 @@ describe('startClock', () => {
     );
 
     stopNext();
-  });
-
-  test('writing now.value updates the shared instant', () => {
-    const before = now.value;
-    now.value = before + 1_000;
-
-    expect(now.value).toBe(before + 1_000);
   });
 });
