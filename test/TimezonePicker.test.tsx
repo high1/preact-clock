@@ -255,24 +255,13 @@ describe('<TimezonePicker />', () => {
 });
 
 describe('<TimezonePicker /> additional branches', () => {
-  test('opens on ArrowDown when the trigger is focused', async () => {
-    const screen = await renderPicker('tz2');
+  test.each(['ArrowDown', 'ArrowUp'])('opens on %s when the trigger is focused', async (key) => {
+    const screen = await renderPicker('tz-arrow');
     await settle();
 
     const trigger = screen.getByRole('button').element();
     trigger.focus();
-    await pressKey(trigger, 'ArrowDown');
-
-    expect(hasListbox()).toBe(true);
-  });
-
-  test('opens on ArrowUp when the trigger is focused', async () => {
-    const screen = await renderPicker('tz3');
-    await settle();
-
-    const trigger = screen.getByRole('button').element();
-    trigger.focus();
-    await pressKey(trigger, 'ArrowUp');
+    await pressKey(trigger, key);
 
     expect(hasListbox()).toBe(true);
   });

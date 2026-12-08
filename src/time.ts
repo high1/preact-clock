@@ -8,14 +8,6 @@ import {
 } from '#src/common';
 import { filterTimeZones } from '#src/timezone-options';
 
-export const getSecondsSinceMidnight = (date: Date = new Date()) =>
-  toSeconds(
-    date.getHours(),
-    date.getMinutes(),
-    date.getSeconds(),
-    date.getMilliseconds(),
-  );
-
 export const toSeconds = (
   hours: number,
   minutes: number,
@@ -23,8 +15,11 @@ export const toSeconds = (
   milliseconds: number,
 ) => hours * 3600 + minutes * 60 + seconds + milliseconds / 1000;
 
-// Shared instant driven by one rAF loop.
-export const now = signal(Date.now());
+// Shared instant driven by one rAF loop; only `startClock` writes it.
+const now = signal(Date.now());
+
+// Read-only view of the shared instant.
+export const getNow = () => now.value;
 
 let subscribers = 0;
 let frame = 0;
@@ -106,6 +101,29 @@ export const zonedParts = (timestamp: number, zone: string) => {
   };
 };
 
+// One clock's hand fractions, derived from the shared instant.
+export const createTime = (zone: () => string, clock: () => number = getNow) => {
+  const wallSeconds = computed(() => zonedParts(clock(), zone()).wallSeconds);
+
+  return {
+    get hour() {
+      return hourFraction(wallSeconds.value);
+    },
+    get minute() {
+      return minuteFraction(wallSeconds.value);
+    },
+    get second() {
+      return secondFraction(wallSeconds.value);
+    },
+    get subsecond() {
+      return subsecondFraction(wallSeconds.value);
+    },
+    get zone() {
+      return zone();
+    },
+  };
+};
+
 // Wall-clock seconds since midnight in `zone`.
 export const getSecondsSinceMidnightIn = (timestamp: number, zone: string) =>
   zonedParts(timestamp, zone).wallSeconds;
@@ -120,27 +138,4 @@ export const formatTime = (secondsSinceMidnight: number) => {
   const formattedMinutes = String(minutes).padStart(2, '0');
   const formattedSeconds = String(seconds).padStart(2, '0');
   return `${formattedHours}:${formattedMinutes}:${formattedSeconds}`;
-};
-
-// One clock's hand fractions, derived from the shared instant.
-export const createTime = (zone: () => string) => {
-  const clock = computed(() => zonedParts(now.value, zone()).wallSeconds);
-
-  return {
-    get hour() {
-      return hourFraction(clock.value);
-    },
-    get minute() {
-      return minuteFraction(clock.value);
-    },
-    get second() {
-      return secondFraction(clock.value);
-    },
-    get subsecond() {
-      return subsecondFraction(clock.value);
-    },
-    get zone() {
-      return zone();
-    },
-  };
 };

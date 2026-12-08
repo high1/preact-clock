@@ -1,15 +1,15 @@
 import { useComputed, useSignal } from '@preact/signals';
 
 import { ClockHands } from '#src/ClockHands';
-import { clockFaceId, clockLiveRegionId } from '#src/common';
+import { clockFaceId, clockLiveRegionId, clockTimezoneId } from '#src/common';
 import { Graduations } from '#src/Graduations';
 import { ThemeToggle } from '#src/ThemeToggle';
 import {
   formatTime,
+  getNow,
   getSecondsSinceMidnightIn,
   getTimeZone,
   getTimeZones,
-  now,
 } from '#src/time';
 import { TimezonePicker } from '#src/TimezonePicker';
 import { useClock } from '#src/useClock';
@@ -23,7 +23,7 @@ export const ClockFace = () => {
 
   // Passing the signal to the live region updates only its text node.
   const clock = useComputed(() =>
-    getSecondsSinceMidnightIn(now.value, currentZone.value));
+    getSecondsSinceMidnightIn(getNow(), currentZone.value));
   const time = useComputed(() => formatTime(clock.value));
 
   return (
@@ -34,7 +34,7 @@ export const ClockFace = () => {
       <div class="flex items-center justify-between gap-2">
         <TimezonePicker
           class="grow max-inline-100 min-inline-0"
-          id="clock-timezone"
+          id={clockTimezoneId}
           onchange={(zone) => {
             currentZone.value = zone;
           }}
