@@ -2,7 +2,6 @@
   "code_actions_on_format": {
     "source.fixAll.eslint": true
   },
-  "disable_ai": true,
   "formatter": [{ "code_action": "source.fixAll.eslint" }],
   "languages": {
     "CSS": {
