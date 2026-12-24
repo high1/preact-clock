@@ -29,9 +29,7 @@ jobs:
         uses: pnpm/setup@v3.2.0
 
       - name: Update dependencies 🔄
-        # The only tag is older than the action's own fixes, so a commit is
-        # pinned instead.
-        uses: pnpm/update@2457663d4150026edd3adb62b660eb85571bc7cb
+        uses: pnpm/update@0.1.1
         with:
           token: ${{ secrets.UPDATE_TOKEN }}
           # The browser has to match the playwright the update brought in, so
